@@ -73,6 +73,12 @@ details{margin:6px 0 10px;color:var(--mu);font-size:14px}
 details summary{cursor:pointer;color:var(--tx)}
 details p{margin-top:6px}
 .empty{padding:40px 0;text-align:center;color:var(--mu)}
+#note{color:var(--go);min-height:1.2em}
+.pick{display:flex;gap:6px;flex:none}
+.pick button{width:40px;height:40px;border-radius:50%;background:#ffffff12;border:1px solid var(--ln);font-size:18px;color:var(--mu)}
+.pick button.a[data-l="-1"]{background:var(--co);color:#fff;border-color:var(--co)}
+.pick button.a[data-l="1"]{background:var(--gr);color:#103a2a;border-color:var(--gr)}
+.pick button.a[data-l="2"]{background:var(--go);color:#2a1838;border-color:var(--go)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -87,6 +93,7 @@ details p{margin-top:6px}
   <section id="login">
     <h2>Qui sera ta<br>Miss France&nbsp;?</h2>
     <p>31 candidates, un swipe chacune. Choisis un pseudo pour commencer.</p>
+    <p id="note"></p>
     <input id="pseudo" maxlength="20" placeholder="Ton pseudo" autocomplete="off" aria-label="Pseudo">
     <button class="cta" id="go">C'est parti</button>
   </section>
@@ -102,6 +109,7 @@ details p{margin-top:6px}
     </div>
   </section>
 
+  <section id="mine"><div class="scroll" id="mine-c"></div></section>
   <section id="stats"><div class="scroll" id="stats-c"></div></section>
   <section id="rank"><div class="scroll" id="rank-c"></div></section>
 </div>
@@ -109,6 +117,7 @@ details p{margin-top:6px}
 <div id="veil"></div>
 <nav id="drawer" aria-label="Menu">
   <button data-v="vote">🔥 Voter</button>
+  <button data-v="mine">✏️ Mes votes</button>
   <button data-v="stats">📊 Stats des votes</button>
   <button data-v="rank">🏆 Classement général</button>
   <button data-v="login">👤 Changer de pseudo</button>
@@ -165,7 +174,7 @@ function go(v){
   document.querySelectorAll('#drawer button').forEach(b=>b.classList.toggle('cur',b.dataset.v===v));
   $('#burger').style.display=v==='login'?'none':'';
   $('#me').textContent=me?'Connecté : '+me:'';
-  if(v==='vote')deck();else if(v==='stats')stats();else if(v==='rank')rank();
+  if(v==='vote')deck();else if(v==='mine')mine();else if(v==='stats')stats();else if(v==='rank')rank();
   if(v==='login')$('#pseudo').value='';
   if(v!=='vote')$('#prog-t').textContent='';
 }
@@ -174,15 +183,15 @@ async function login(){
   const p=$('#pseudo').value.trim();if(!p)return $('#pseudo').focus();
   $('#go').disabled=true;
   let srv=null;
-  try{const r=await fetch('/api/votes',{cache:'no-store'});if(r.ok)srv=(await r.json()).ballots[p.toLowerCase()]}catch{}
+  try{const r=await fetch('/api/votes',{cache:'no-store'});if(r.ok){const j=await r.json();chk(j.epoch,1);srv=j.ballots[p.toLowerCase()]}}catch{}
   $('#go').disabled=false;
   if(!S.u[p]){
     const o=D.map(m=>m.id);
     for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
     S.u[p]={o,v:{},h:[]};
   }
-  if(srv)S.u[p].v={...srv.v,...S.u[p].v}; // reprise d'un bulletin commencé sur un autre appareil
-  save();me=p;ls.set(K+'me',p);sync();go('vote');
+  if(srv)S.u[p].v=S.u[p].q?{...srv.v,...S.u[p].v}:{...srv.v}; // le serveur fait foi, sauf votes pas encore envoyés
+  save();me=p;ls.set(K+'me',p);$('#note').textContent='';sync();go('vote');
 }
 
 /* ---------- Vote ---------- */
@@ -229,15 +238,34 @@ function act(l){
   c.querySelector('.s-'+(l==1?'l':l==-1?'n':'s')).style.opacity=1;
   c.style.transition='transform .3s,opacity .3s';c.style.opacity=0;
   c.style.transform=l==1?'translate(150%,0) rotate(25deg)':l==-1?'translate(-150%,0) rotate(-25deg)':'translate(0,-130%)';
-  setTimeout(()=>{const u=S.u[me],id=+c.dataset.id;u.v[id]=l;u.h.push(id);save();sync();busy=0;deck()},280);
+  setTimeout(()=>{const u=S.u[me],id=+c.dataset.id;u.v[id]=l;u.h.push(id);u.q=1;save();sync();busy=0;deck()},280);
 }
-function undo(){const u=S.u[me],id=u.h.pop();if(id!=null){delete u.v[id];save();sync();deck()}}
+function undo(){const u=S.u[me],id=u.h.pop();if(id!=null){delete u.v[id];u.q=1;save();sync();deck()}}
+
+/* ---------- Mes votes ---------- */
+function pick(id){
+  const l=S.u[me].v[id];
+  return [[-1,'✕','Non'],[1,'♥',"J'aime"],[2,'★','Super like']].map(([n,t,a])=>`<button data-id="${id}" data-l="${n}" aria-label="${a}" class="${l===n?'a':''}">${t}</button>`).join('');
+}
+function mine(){
+  const v=S.u[me].v,sc=i=>i in v?v[i]:0; // super > j'aime > pas encore vu > non
+  const ord=D.map(m=>m.id).sort((a,b)=>({2:3,1:2,0:1,'-1':0}[sc(b)])-({2:3,1:2,0:1,'-1':0}[sc(a)])||a-b);
+  $('#mine-c').innerHTML='<div class="hd">Touche un bouton pour changer ton vote, touche-le à nouveau pour le retirer. Les candidates sans vote te seront reproposées dans « Voter ».</div>'
+   +ord.map(i=>{const m=D[i];return `<div class="row">${im(m)}<div class="b"><div class="nm">${m.n}</div><small>Miss ${m.r}</small></div><div class="pick" data-row="${i}">${pick(i)}</div></div>`}).join('');
+}
+$('#mine-c').onclick=e=>{
+  const b=e.target.closest('button[data-id]');if(!b)return;
+  const u=S.u[me],id=+b.dataset.id,l=+b.dataset.l;
+  if(u.v[id]===l)delete u.v[id];else u.v[id]=l;
+  u.q=1;save();sync();
+  b.parentElement.innerHTML=pick(id);
+};
 
 /* ---------- Stats ---------- */
 let online=true,syncing=0,dirty=0;
 async function load(){
   let B={};
-  try{const r=await fetch('/api/votes',{cache:'no-store'});if(!r.ok)throw 0;B=(await r.json()).ballots;online=true}
+  try{const r=await fetch('/api/votes',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(chk(j.epoch))return null;B=j.ballots;online=true}
   catch{online=false;B={};for(const[p,u]of Object.entries(S.u))B[p.toLowerCase()]={n:p,v:u.v}}
   if(me&&S.u[me])B[me.toLowerCase()]={n:me,v:S.u[me].v}; // mes votes locaux font foi
   return Object.values(B);
@@ -248,16 +276,30 @@ async function sync(){
   do{
     dirty=0;if(!me)break;
     try{
-      const r=await fetch('/api/votes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pseudo:me,v:S.u[me].v})});
-      if(!r.ok)throw 0;$('#sync').textContent='☁️';
+      const r=await fetch('/api/votes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pseudo:me,v:S.u[me].v,epoch:S.e})});
+      const j=await r.json().catch(()=>({}));
+      if(r.status==409){chk(j.epoch);break}
+      if(!r.ok)throw 0;
+      if(S.e===undefined)chk(j.epoch);
+      if(!dirty&&S.u[me]){S.u[me].q=0;save()}
+      $('#sync').textContent='☁️';
     }catch{$('#sync').textContent='⚠️ hors ligne'}
   }while(dirty);
   syncing=0;
 }
+// Détecte une remise à zéro par l'admin : purge les votes locaux (quiet = sans déconnexion ni message)
+function chk(e,quiet){
+  e=String(e??'0');
+  if(S.e===undefined){S.e=e;save();return false}
+  if(S.e===e)return false;
+  S={u:{},e};save();
+  if(!quiet){me=null;ls.set(K+'me','');go('login');$('#note').textContent='Les votes ont été remis à zéro. Reconnecte-toi pour revoter.'}
+  return true;
+}
 const showing=id=>$('#'+id).classList.contains('on');
 const banner=()=>online?'':'⚠️ Serveur injoignable : données de cet appareil uniquement · ';
 async function stats(){
-  const B=await load();if(!showing('stats'))return;
+  const B=await load();if(!B||!showing('stats'))return;
   const c=D.map(()=>[0,0,0]);let nv=0;// [non, j'aime, super]
   for(const u of B){const k=Object.keys(u.v);if(k.length)nv++;for(const i of k)c[i][u.v[i]==2?2:u.v[i]==1?1:0]++}
   const ord=D.map(m=>m.id).sort((a,b)=>(c[b][1]+c[b][2])-(c[a][1]+c[a][2])||c[b][2]-c[a][2]||c[a][0]-c[b][0]);
@@ -271,7 +313,7 @@ async function stats(){
 
 /* ---------- Classement : Condorcet / Schulze ---------- */
 async function rank(){
-  const B=await load();if(!showing('rank'))return;
+  const B=await load();if(!B||!showing('rank'))return;
   const n=D.length,d=Array.from({length:n},()=>Array(n).fill(0));
   let nv=0;
   for(const u of B){
@@ -311,3 +353,4 @@ go(me?'vote':'login');
 </script>
 </body>
 </html>
+
