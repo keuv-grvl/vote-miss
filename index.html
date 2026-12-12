@@ -13,7 +13,7 @@ body{background:radial-gradient(120% 60% at 50% -10%,#4a2160,var(--bg) 65%);colo
 h1,h2,.nm{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;font-weight:700}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--go);outline-offset:2px}
-#app{height:100dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
 header{display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top))}
 header h1{font-size:20px;flex:1}
 header small{color:var(--mu)}
@@ -31,7 +31,7 @@ section.on{display:flex;flex-direction:column}
 #prog{height:4px;background:var(--ln);margin:0 16px;border-radius:4px;overflow:hidden}
 #bar{height:100%;width:0;background:var(--go);transition:width .3s}
 #deck{position:relative;flex:1;min-height:0;width:min(420px,calc(100% - 32px));margin:14px auto 10px}
-.card{position:absolute;inset:0;border-radius:26px;overflow:hidden;background:var(--card);box-shadow:0 14px 40px #0009;touch-action:none;user-select:none;-webkit-user-select:none}
+.card{-webkit-touch-callout:none;position:absolute;inset:0;border-radius:26px;overflow:hidden;background:var(--card);box-shadow:0 14px 40px #0009;touch-action:none;user-select:none;-webkit-user-select:none}
 .card.top{cursor:grab}
 .card:not(.top){transform:scale(.95) translateY(10px);opacity:.7}
 .card img{width:100%;height:100%;object-fit:cover;object-position:top;pointer-events:none;display:block}
@@ -94,7 +94,7 @@ details p{margin-top:6px}
     <h2>Qui sera ta<br>Miss France&nbsp;?</h2>
     <p>31 candidates, un swipe chacune. Choisis un pseudo pour commencer.</p>
     <p id="note"></p>
-    <input id="pseudo" maxlength="20" placeholder="Ton pseudo" autocomplete="off" aria-label="Pseudo">
+    <input id="pseudo" maxlength="20" placeholder="Ton pseudo" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Pseudo">
     <button class="cta" id="go">C'est parti</button>
   </section>
 
@@ -337,7 +337,7 @@ async function rank(){
 
 /* ---------- Câblage ---------- */
 $('#go').onclick=login;
-$('#pseudo').onkeydown=e=>e.key==='Enter'&&login();
+$('#pseudo').onkeydown=e=>{if(e.key==='Enter')login()};
 $('#burger').onclick=()=>document.body.classList.add('m');
 $('#veil').onclick=()=>document.body.classList.remove('m');
 document.querySelectorAll('#drawer button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='login'){me=null;ls.set(K+'me','')}go(b.dataset.v)});
@@ -353,4 +353,3 @@ go(me?'vote':'login');
 </script>
 </body>
 </html>
-
