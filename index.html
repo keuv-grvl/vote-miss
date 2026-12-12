@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Swipe Miss France 2027</title>
+<meta name="description" content="Swipe les 31 candidates de Miss France 2027, puis découvre les stats et le classement Condorcet-Schulze.">
+<style>
+:root{--bg:#1a0f24;--card:#2a1838;--tx:#fbf3ee;--mu:#b5a2c2;--co:#ff5e62;--gr:#3fe0a5;--go:#f3c969;--ln:#ffffff1f}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:radial-gradient(120% 60% at 50% -10%,#4a2160,var(--bg) 65%);color:var(--tx);font:16px/1.4 system-ui,-apple-system,sans-serif;overflow:hidden}
+h1,h2,.nm{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;font-weight:700}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+#app{height:100dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top))}
+header h1{font-size:20px;flex:1}
+header small{color:var(--mu)}
+#burger{width:42px;height:42px;border-radius:12px;background:#ffffff14;font-size:22px}
+section{display:none;flex:1;min-height:0}
+section.on{display:flex;flex-direction:column}
+.scroll{overflow-y:auto;padding:4px 16px 24px;max-width:640px;width:100%;margin:0 auto}
+/* login */
+#login{justify-content:center;align-items:center;padding:24px;text-align:center;gap:14px}
+#login h2{font-size:38px;line-height:1.05}
+#login p{color:var(--mu);max-width:320px}
+#login input{width:min(320px,100%);padding:14px 16px;border-radius:14px;border:1px solid var(--ln);background:#ffffff10;color:var(--tx);font-size:18px;text-align:center}
+.cta{padding:14px 28px;border-radius:999px;background:linear-gradient(90deg,var(--co),#ff8a5c);font-weight:700;font-size:17px;box-shadow:0 8px 24px #ff5e6255}
+/* vote */
+#prog{height:4px;background:var(--ln);margin:0 16px;border-radius:4px;overflow:hidden}
+#bar{height:100%;width:0;background:var(--go);transition:width .3s}
+#deck{position:relative;flex:1;min-height:0;width:min(420px,calc(100% - 32px));margin:14px auto 10px}
+.card{position:absolute;inset:0;border-radius:26px;overflow:hidden;background:var(--card);box-shadow:0 14px 40px #0009;touch-action:none;user-select:none;-webkit-user-select:none}
+.card.top{cursor:grab}
+.card:not(.top){transform:scale(.95) translateY(10px);opacity:.7}
+.card img{width:100%;height:100%;object-fit:cover;object-position:top;pointer-events:none;display:block}
+.card .i{position:absolute;inset:auto 0 0;padding:70px 20px 20px;background:linear-gradient(transparent,#000c)}
+.nm{font-size:30px;line-height:1.1}
+.rg{color:#fbf3eecc;margin-top:2px}
+.st{position:absolute;top:26px;font:800 26px system-ui;border:4px solid;padding:2px 10px;border-radius:10px;opacity:0;letter-spacing:.04em}
+.s-l{left:20px;color:var(--gr);transform:rotate(-12deg)}
+.s-n{right:20px;color:var(--co);transform:rotate(12deg)}
+.s-s{left:50%;top:70px;color:var(--go);transform:translateX(-50%)}
+#ctl{display:flex;justify-content:center;gap:18px;padding:6px 0 14px}
+#ctl button{width:62px;height:62px;border-radius:50%;background:#ffffff12;border:1px solid var(--ln);font-size:26px;transition:transform .12s}
+#ctl button:active{transform:scale(.9)}
+#ctl .big{width:74px;height:74px;font-size:32px}
+#ctl .n{color:var(--co)}#ctl .l{color:var(--gr)}#ctl .s{color:var(--go)}#ctl .u{width:46px;height:46px;font-size:20px;align-self:center;color:var(--mu)}
+.done{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.done h2{font-size:32px}
+/* drawer */
+#veil{position:fixed;inset:0;background:#0008;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(280px,82vw);background:#241333;border-left:1px solid var(--ln);transform:translateX(100%);transition:transform .22s;z-index:6;padding:calc(24px + env(safe-area-inset-top)) 14px 24px;display:flex;flex-direction:column;gap:4px}
+body.m #veil{opacity:1;pointer-events:auto}
+body.m #drawer{transform:none}
+#drawer button{text-align:left;padding:14px;border-radius:12px;font-size:17px}
+#drawer button.cur{background:#ffffff14}
+#drawer .me{margin-top:auto;color:var(--mu);padding:14px}
+/* listes */
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln)}
+.row img{width:52px;height:64px;object-fit:cover;object-position:top;border-radius:10px;flex:none}
+.row .b{flex:1;min-width:0}
+.row .nm{font-size:18px}
+.row small{color:var(--mu)}
+.rk{width:32px;text-align:center;font:700 20px Georgia,serif;color:var(--mu)}
+.rk.p{color:var(--go)}
+.bars{display:flex;height:8px;border-radius:6px;overflow:hidden;background:var(--ln);margin:6px 0 4px}
+.bars i{display:block}
+.tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--go);color:#2a1838;font:700 12px system-ui}
+.hd{padding:10px 0 6px;color:var(--mu);font-size:14px}
+details{margin:6px 0 10px;color:var(--mu);font-size:14px}
+details summary{cursor:pointer;color:var(--tx)}
+details p{margin-top:6px}
+.empty{padding:40px 0;text-align:center;color:var(--mu)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Swipe Miss France 2027</h1>
+    <small id="prog-t"></small>
+    <button id="burger" aria-label="Menu">☰</button>
+  </header>
+
+  <section id="login">
+    <h2>Qui sera ta<br>Miss France&nbsp;?</h2>
+    <p>31 candidates, un swipe chacune. Choisis un pseudo pour commencer.</p>
+    <input id="pseudo" maxlength="20" placeholder="Ton pseudo" autocomplete="off" aria-label="Pseudo">
+    <button class="cta" id="go">C'est parti</button>
+  </section>
+
+  <section id="vote">
+    <div id="prog"><div id="bar"></div></div>
+    <div id="deck"></div>
+    <div id="ctl">
+      <button class="u" id="b-u" aria-label="Annuler">↶</button>
+      <button class="n big" id="b-n" aria-label="Non">✕</button>
+      <button class="s" id="b-s" aria-label="Super like">★</button>
+      <button class="l big" id="b-l" aria-label="J'aime">♥</button>
+    </div>
+  </section>
+
+  <section id="stats"><div class="scroll" id="stats-c"></div></section>
+  <section id="rank"><div class="scroll" id="rank-c"></div></section>
+</div>
+
+<div id="veil"></div>
+<nav id="drawer" aria-label="Menu">
+  <button data-v="vote">🔥 Voter</button>
+  <button data-v="stats">📊 Stats des votes</button>
+  <button data-v="rank">🏆 Classement général</button>
+  <button data-v="login">👤 Changer de pseudo</button>
+  <div class="me" id="me"></div>
+</nav>
+
+<script>
+// Région|Nom|Âge|chemin photo (portraits officiels TF1 / Sipa, via Puremédias)
+const D=`Alsace|Chiara Blazevic|24|19/5a/f3/f5/c3b21f550937af2e
+Aquitaine|Solène Videau|22|a2/7c/0e/bd/90b93464967226b7
+Auvergne|Lina Berthelier|24|2e/e2/4b/d5/88bb7f34890e141e
+Bourgogne|Ilona Perrot|23|44/5f/3f/44/4f67826e9cfdf1ec
+Bretagne|Margot Ferré-Bernard|21|3e/b2/ad/94/35f318a75e188660
+Centre-Val de Loire|Justine Bourrelier|26|1e/24/cf/ac/a6ff93b3af223f7d
+Champagne-Ardenne|Céline Leduc|24|3d/6a/db/9e/e886986d06648e74
+Corse|Satine Nomary|20|45/6b/c4/80/a7cba1af34ca7773
+Côte d'Azur|May Haoues|19|f4/da/54/bb/91ff715c258dc9f0
+Franche-Comté|Emma Ninot|21|11/fe/94/48/69616014e16647f7
+Guadeloupe|Julia Désirée|21|21/fd/a1/29/830d325ab8207d14
+Guyane|Sandra Justine|23|ed/ac/05/a2/3731b2d2d76a5624
+Île-de-France|Camilla Alash|24|e1/0a/e5/a2/148159533ba81607
+Languedoc|Candice Gauch|29|a6/5b/18/38/020891f8dc48d210
+Limousin|Élise Escuriol|23|5d/75/27/2a/e9bf4929fda0e9ca
+Lorraine|Léane Froment|21|8e/36/b0/3e/ee48a3e39f603f7f
+Martinique|Maureen Lucea-Merlin|24|02/0b/9d/f7/53d1e540cc0be690
+Mayotte|Emma Saïd Issouf|24|18/8e/35/d4/090d77fefa1df2cf
+Midi-Pyrénées|Carla Rachaïl|23|15/4d/fb/7a/da8e32cdb8b5df7e
+Nord-Pas-de-Calais|Shana Mendes|19|43/10/6d/31/5a8dbdd8c8260cf2
+Normandie|Pauline Gourlez|22|63/7c/fe/41/8de70451cdef8781
+Nouvelle-Calédonie|Lana Prost|18|79/84/0f/82/186d37d7aa918ae5
+Pays de la Loire|Maëlle Hamon|23|05/6f/5e/f6/0209edfa5169039c
+Picardie|Marie Villez|26|e0/7c/e3/9e/b65769bf47c45379
+Poitou-Charentes|Mandy Goudal|38|87/73/c7/c5/1db04e40cbb56c98
+Provence|Ophélie Vitalbo|28|e9/5f/26/98/d10394f8dff1682b
+Réunion|Laëtitia Roguet|21|c6/eb/6a/15/cc98bb24e085c3ef
+Rhône-Alpes|Julia Grid-Costantino|23|42/b0/db/c1/769b1fee0f4d17b7
+Roussillon|Juliette Gauthier|23|aa/dc/d6/0f/c140337b82c64bb8
+Saint-Martin et Saint-Barthélemy|Naïla Parotte|22|f8/3a/b0/8b/27ac9d143987e82a
+Tahiti|Leia Diard|23|12/57/7e/e2/1116c0bf2fc2ceb7`.split('\n').map((l,id)=>{const[r,n,a,p]=l.split('|');return{id,r,n,a,img:`https://static1.ozap.com/uploads/${p}-580x0-1.jpg`}});
+
+const $=s=>document.querySelector(s), K='mf27';
+const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+let S;try{S=JSON.parse(ls.get(K))}catch{}S=S&&S.u?S:{u:{}};
+let me=ls.get(K+'me'),busy=0;
+const save=()=>ls.set(K,JSON.stringify(S));
+// niveaux de vote : -1 non, 1 j'aime, 2 super like
+const fb=n=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 4"><rect width="3" height="4" fill="#4a2160"/><text x="1.5" y="2.3" font-size="1" fill="#fff" text-anchor="middle" font-family="serif">${n.split(' ').map(w=>w[0]).join('').slice(0,2)}</text></svg>`);
+const im=m=>`<img src="${m.img}" alt="${m.n}" loading="lazy" draggable="false" onerror="this.onerror=null;this.src=fb(D[${m.id}].n)">`;
+
+function go(v){
+  if(!me&&v!=='login')v='login';
+  document.body.classList.remove('m');
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===v));
+  document.querySelectorAll('#drawer button').forEach(b=>b.classList.toggle('cur',b.dataset.v===v));
+  $('#burger').style.display=v==='login'?'none':'';
+  $('#me').textContent=me?'Connecté : '+me:'';
+  if(v==='vote')deck();else if(v==='stats')stats();else if(v==='rank')rank();
+  if(v==='login')$('#pseudo').value='';
+  if(v!=='vote')$('#prog-t').textContent='';
+}
+
+function login(){
+  const p=$('#pseudo').value.trim();if(!p)return $('#pseudo').focus();
+  if(!S.u[p]){
+    const o=D.map(m=>m.id);
+    for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
+    S.u[p]={o,v:{},h:[]};save();
+  }
+  me=p;ls.set(K+'me',p);go('vote');
+}
+
+/* ---------- Vote ---------- */
+function deck(){
+  const u=S.u[me],rem=u.o.filter(i=>!(i in u.v)),done=u.o.length-rem.length,el=$('#deck');
+  $('#bar').style.width=100*done/u.o.length+'%';
+  $('#prog-t').textContent=`${done}/${u.o.length}`;
+  $('#ctl').style.display=rem.length?'flex':'none';
+  $('#b-u').style.visibility=u.h.length?'visible':'hidden';
+  el.innerHTML='';
+  if(!rem.length){
+    el.innerHTML='<div class="done"><h2>Tu as vu toutes les candidates 👑</h2><p class="rg">Tes votes sont enregistrés.</p><button class="cta" onclick="go(\'rank\')">Voir le classement</button><button onclick="undo()" class="rg">↶ Annuler le dernier vote</button></div>';
+    return;
+  }
+  rem.slice(0,2).reverse().forEach((id,k,a)=>{
+    const m=D[id],c=document.createElement('div');
+    c.className='card'+(k===a.length-1?' top':'');c.dataset.id=id;
+    c.innerHTML=`${im(m)}<div class="st s-l">J'AIME</div><div class="st s-n">NON</div><div class="st s-s">★ SUPER</div><div class="i"><div class="nm">${m.n}, ${m.a} ans</div><div class="rg">Miss ${m.r}</div></div>`;
+    el.appendChild(c);
+    if(c.classList.contains('top'))drag(c);
+  });
+}
+
+function drag(c){
+  let sx,sy,dx=0,dy=0,on=0;
+  const st=c.querySelectorAll('.st'),cl=x=>Math.max(0,Math.min(1,x));
+  c.onpointerdown=e=>{if(busy)return;on=1;sx=e.clientX;sy=e.clientY;dx=dy=0;c.setPointerCapture(e.pointerId);c.style.transition='none'};
+  c.onpointermove=e=>{
+    if(!on)return;dx=e.clientX-sx;dy=e.clientY-sy;
+    c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/20}deg)`;
+    const up=dy<0&&-dy>Math.abs(dx);
+    st[0].style.opacity=up?0:cl(dx/90);st[1].style.opacity=up?0:cl(-dx/90);st[2].style.opacity=up?cl(-dy/110):0;
+  };
+  c.onpointerup=c.onpointercancel=()=>{
+    if(!on)return;on=0;
+    if(-dy>110&&-dy>Math.abs(dx))act(2);
+    else if(dx>90)act(1);else if(dx<-90)act(-1);
+    else{c.style.transition='transform .2s';c.style.transform='';st.forEach(s=>s.style.opacity=0)}
+  };
+}
+
+function act(l){
+  const c=document.querySelector('.card.top');if(!c||busy)return;busy=1;
+  c.querySelector('.s-'+(l==1?'l':l==-1?'n':'s')).style.opacity=1;
+  c.style.transition='transform .3s,opacity .3s';c.style.opacity=0;
+  c.style.transform=l==1?'translate(150%,0) rotate(25deg)':l==-1?'translate(-150%,0) rotate(-25deg)':'translate(0,-130%)';
+  setTimeout(()=>{const u=S.u[me],id=+c.dataset.id;u.v[id]=l;u.h.push(id);save();busy=0;deck()},280);
+}
+function undo(){const u=S.u[me],id=u.h.pop();if(id!=null){delete u.v[id];save();deck()}}
+
+/* ---------- Stats ---------- */
+function stats(){
+  const c=D.map(()=>[0,0,0]);let nv=0;// [non, j'aime, super]
+  for(const u of Object.values(S.u)){const k=Object.keys(u.v);if(k.length)nv++;for(const i of k)c[i][u.v[i]==2?2:u.v[i]==1?1:0]++}
+  const ord=D.map(m=>m.id).sort((a,b)=>(c[b][1]+c[b][2])-(c[a][1]+c[a][2])||c[b][2]-c[a][2]||c[a][0]-c[b][0]);
+  $('#stats-c').innerHTML=`<div class="hd">${nv} votant${nv>1?'s':''} · triées par nombre de votes positifs</div>`+(nv?ord.map(i=>{
+    const m=D[i],[n,l,s]=c[i],t=n+l+s||1;
+    return `<div class="row">${im(m)}<div class="b"><div class="nm">${m.n}</div><small>Miss ${m.r}</small>
+    <div class="bars"><i style="width:${100*s/t}%;background:var(--go)"></i><i style="width:${100*l/t}%;background:var(--gr)"></i><i style="width:${100*n/t}%;background:var(--co)"></i></div>
+    <small>★ ${s} · ♥ ${l} · ✕ ${n}</small></div></div>`}).join(''):'<div class="empty">Aucun vote pour l\'instant.</div>')
+   +'<details><summary>D\'où viennent ces chiffres ?</summary><p>Les votes sont stockés dans ce navigateur (localStorage) : les stats couvrent les pseudos saisis sur cet appareil.</p></details>';
+}
+
+/* ---------- Classement : Condorcet / Schulze ---------- */
+function rank(){
+  const n=D.length,d=Array.from({length:n},()=>Array(n).fill(0));
+  let nv=0;
+  for(const u of Object.values(S.u)){
+    const k=Object.keys(u.v);if(!k.length)continue;nv++;
+    for(const a of k)for(const b of k)if(u.v[a]>u.v[b])d[a][b]++; // a préférée à b par ce votant
+  }
+  const p=d.map((r,i)=>r.map((x,j)=>x>d[j][i]?x:0));
+  for(let k=0;k<n;k++)for(let i=0;i<n;i++)if(i!=k)for(let j=0;j<n;j++)if(j!=i&&j!=k)p[i][j]=Math.max(p[i][j],Math.min(p[i][k],p[k][j]));
+  const sw=D.map((_,i)=>p[i].filter((x,j)=>j!=i&&x>p[j][i]).length);     // victoires Schulze
+  const dw=D.map((_,i)=>d[i].filter((x,j)=>j!=i&&x>d[j][i]).length);     // duels directs gagnés (Condorcet)
+  const ord=D.map(m=>m.id).sort((a,b)=>sw[b]-sw[a]||dw[b]-dw[a]);
+  let r=0;
+  const rows=ord.map((i,k)=>{
+    if(k==0||sw[i]!=sw[ord[k-1]]||dw[i]!=dw[ord[k-1]])r=k+1;
+    const m=D[i];
+    return `<div class="row"><div class="rk ${r<=3?'p':''}">${r==1?'🥇':r==2?'🥈':r==3?'🥉':r}</div>${im(m)}<div class="b"><div class="nm">${m.n}${dw[i]==n-1&&nv?'<span class="tag">Condorcet</span>':''}</div><small>Miss ${m.r}<br>bat ${sw[i]}/${n-1} candidates · ${dw[i]} duels directs gagnés</small></div></div>`}).join('');
+  $('#rank-c').innerHTML=`<div class="hd">${nv} votant${nv>1?'s':''}</div>
+  <details><summary>Comment on classe ?</summary><p>Chaque swipe est un petit bulletin : ★ passe devant ♥, qui passe devant ✕. Pour chaque paire de candidates on compte combien de votants préfèrent l'une à l'autre. Une candidate qui gagne tous ses duels est « vainqueur de Condorcet ». Comme ce n'est pas toujours possible (cycles), on applique la méthode de Schulze : on compare la force des meilleurs chemins de victoires entre deux candidates, ce qui donne toujours un classement cohérent.</p></details>`
+  +(nv?rows:'<div class="empty">Vote pour voir le classement.</div>');
+}
+
+/* ---------- Câblage ---------- */
+$('#go').onclick=login;
+$('#pseudo').onkeydown=e=>e.key==='Enter'&&login();
+$('#burger').onclick=()=>document.body.classList.add('m');
+$('#veil').onclick=()=>document.body.classList.remove('m');
+document.querySelectorAll('#drawer button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='login'){me=null;ls.set(K+'me','')}go(b.dataset.v)});
+$('#b-n').onclick=()=>act(-1);$('#b-l').onclick=()=>act(1);$('#b-s').onclick=()=>act(2);$('#b-u').onclick=undo;
+document.onkeydown=e=>{if($('#vote').classList.contains('on')&&!/INPUT/.test(e.target.tagName)){
+  if(e.key==='ArrowRight')act(1);else if(e.key==='ArrowLeft')act(-1);else if(e.key==='ArrowUp')act(2)}};
+if(me&&!S.u[me])me=null;
+go(me?'vote':'login');
+</script>
+</body>
+</html>
