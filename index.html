@@ -80,7 +80,7 @@ details p{margin-top:6px}
 <div id="app">
   <header>
     <h1>Swipe Miss France 2027</h1>
-    <small id="prog-t"></small>
+    <small id="sync"></small><small id="prog-t"></small>
     <button id="burger" aria-label="Menu">☰</button>
   </header>
 
@@ -170,14 +170,19 @@ function go(v){
   if(v!=='vote')$('#prog-t').textContent='';
 }
 
-function login(){
+async function login(){
   const p=$('#pseudo').value.trim();if(!p)return $('#pseudo').focus();
+  $('#go').disabled=true;
+  let srv=null;
+  try{const r=await fetch('/api/votes',{cache:'no-store'});if(r.ok)srv=(await r.json()).ballots[p.toLowerCase()]}catch{}
+  $('#go').disabled=false;
   if(!S.u[p]){
     const o=D.map(m=>m.id);
     for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
-    S.u[p]={o,v:{},h:[]};save();
+    S.u[p]={o,v:{},h:[]};
   }
-  me=p;ls.set(K+'me',p);go('vote');
+  if(srv)S.u[p].v={...srv.v,...S.u[p].v}; // reprise d'un bulletin commencé sur un autre appareil
+  save();me=p;ls.set(K+'me',p);sync();go('vote');
 }
 
 /* ---------- Vote ---------- */
@@ -224,28 +229,52 @@ function act(l){
   c.querySelector('.s-'+(l==1?'l':l==-1?'n':'s')).style.opacity=1;
   c.style.transition='transform .3s,opacity .3s';c.style.opacity=0;
   c.style.transform=l==1?'translate(150%,0) rotate(25deg)':l==-1?'translate(-150%,0) rotate(-25deg)':'translate(0,-130%)';
-  setTimeout(()=>{const u=S.u[me],id=+c.dataset.id;u.v[id]=l;u.h.push(id);save();busy=0;deck()},280);
+  setTimeout(()=>{const u=S.u[me],id=+c.dataset.id;u.v[id]=l;u.h.push(id);save();sync();busy=0;deck()},280);
 }
-function undo(){const u=S.u[me],id=u.h.pop();if(id!=null){delete u.v[id];save();deck()}}
+function undo(){const u=S.u[me],id=u.h.pop();if(id!=null){delete u.v[id];save();sync();deck()}}
 
 /* ---------- Stats ---------- */
-function stats(){
+let online=true,syncing=0,dirty=0;
+async function load(){
+  let B={};
+  try{const r=await fetch('/api/votes',{cache:'no-store'});if(!r.ok)throw 0;B=(await r.json()).ballots;online=true}
+  catch{online=false;B={};for(const[p,u]of Object.entries(S.u))B[p.toLowerCase()]={n:p,v:u.v}}
+  if(me&&S.u[me])B[me.toLowerCase()]={n:me,v:S.u[me].v}; // mes votes locaux font foi
+  return Object.values(B);
+}
+async function sync(){
+  if(syncing){dirty=1;return}
+  syncing=1;
+  do{
+    dirty=0;if(!me)break;
+    try{
+      const r=await fetch('/api/votes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pseudo:me,v:S.u[me].v})});
+      if(!r.ok)throw 0;$('#sync').textContent='☁️';
+    }catch{$('#sync').textContent='⚠️ hors ligne'}
+  }while(dirty);
+  syncing=0;
+}
+const showing=id=>$('#'+id).classList.contains('on');
+const banner=()=>online?'':'⚠️ Serveur injoignable : données de cet appareil uniquement · ';
+async function stats(){
+  const B=await load();if(!showing('stats'))return;
   const c=D.map(()=>[0,0,0]);let nv=0;// [non, j'aime, super]
-  for(const u of Object.values(S.u)){const k=Object.keys(u.v);if(k.length)nv++;for(const i of k)c[i][u.v[i]==2?2:u.v[i]==1?1:0]++}
+  for(const u of B){const k=Object.keys(u.v);if(k.length)nv++;for(const i of k)c[i][u.v[i]==2?2:u.v[i]==1?1:0]++}
   const ord=D.map(m=>m.id).sort((a,b)=>(c[b][1]+c[b][2])-(c[a][1]+c[a][2])||c[b][2]-c[a][2]||c[a][0]-c[b][0]);
-  $('#stats-c').innerHTML=`<div class="hd">${nv} votant${nv>1?'s':''} · triées par nombre de votes positifs</div>`+(nv?ord.map(i=>{
+  $('#stats-c').innerHTML=`<div class="hd">${banner()}${nv} votant${nv>1?'s':''} · triées par nombre de votes positifs</div>`+(nv?ord.map(i=>{
     const m=D[i],[n,l,s]=c[i],t=n+l+s||1;
     return `<div class="row">${im(m)}<div class="b"><div class="nm">${m.n}</div><small>Miss ${m.r}</small>
     <div class="bars"><i style="width:${100*s/t}%;background:var(--go)"></i><i style="width:${100*l/t}%;background:var(--gr)"></i><i style="width:${100*n/t}%;background:var(--co)"></i></div>
     <small>★ ${s} · ♥ ${l} · ✕ ${n}</small></div></div>`}).join(''):'<div class="empty">Aucun vote pour l\'instant.</div>')
-   +'<details><summary>D\'où viennent ces chiffres ?</summary><p>Les votes sont stockés dans ce navigateur (localStorage) : les stats couvrent les pseudos saisis sur cet appareil.</p></details>';
+   +'<details><summary>D\'où viennent ces chiffres ?</summary><p>Les votes de tous les téléphones sont centralisés sur le serveur et se rafraîchissent toutes les 8 secondes.</p></details>';
 }
 
 /* ---------- Classement : Condorcet / Schulze ---------- */
-function rank(){
+async function rank(){
+  const B=await load();if(!showing('rank'))return;
   const n=D.length,d=Array.from({length:n},()=>Array(n).fill(0));
   let nv=0;
-  for(const u of Object.values(S.u)){
+  for(const u of B){
     const k=Object.keys(u.v);if(!k.length)continue;nv++;
     for(const a of k)for(const b of k)if(u.v[a]>u.v[b])d[a][b]++; // a préférée à b par ce votant
   }
@@ -259,7 +288,7 @@ function rank(){
     if(k==0||sw[i]!=sw[ord[k-1]]||dw[i]!=dw[ord[k-1]])r=k+1;
     const m=D[i];
     return `<div class="row"><div class="rk ${r<=3?'p':''}">${r==1?'🥇':r==2?'🥈':r==3?'🥉':r}</div>${im(m)}<div class="b"><div class="nm">${m.n}${dw[i]==n-1&&nv?'<span class="tag">Condorcet</span>':''}</div><small>Miss ${m.r}<br>bat ${sw[i]}/${n-1} candidates · ${dw[i]} duels directs gagnés</small></div></div>`}).join('');
-  $('#rank-c').innerHTML=`<div class="hd">${nv} votant${nv>1?'s':''}</div>
+  $('#rank-c').innerHTML=`<div class="hd">${banner()}${nv} votant${nv>1?'s':''}</div>
   <details><summary>Comment on classe ?</summary><p>Chaque swipe est un petit bulletin : ★ passe devant ♥, qui passe devant ✕. Pour chaque paire de candidates on compte combien de votants préfèrent l'une à l'autre. Une candidate qui gagne tous ses duels est « vainqueur de Condorcet ». Comme ce n'est pas toujours possible (cycles), on applique la méthode de Schulze : on compare la force des meilleurs chemins de victoires entre deux candidates, ce qui donne toujours un classement cohérent.</p></details>`
   +(nv?rows:'<div class="empty">Vote pour voir le classement.</div>');
 }
@@ -273,7 +302,11 @@ document.querySelectorAll('#drawer button').forEach(b=>b.onclick=()=>{if(b.datas
 $('#b-n').onclick=()=>act(-1);$('#b-l').onclick=()=>act(1);$('#b-s').onclick=()=>act(2);$('#b-u').onclick=undo;
 document.onkeydown=e=>{if($('#vote').classList.contains('on')&&!/INPUT/.test(e.target.tagName)){
   if(e.key==='ArrowRight')act(1);else if(e.key==='ArrowLeft')act(-1);else if(e.key==='ArrowUp')act(2)}};
+setInterval(()=>{if(showing('stats'))stats();else if(showing('rank'))rank()},8000);
+addEventListener('online',sync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 if(me&&!S.u[me])me=null;
+if(me)sync();
 go(me?'vote':'login');
 </script>
 </body>
